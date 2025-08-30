@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GOLDEN-AURA Cosmetics - Admin Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #7e3af2;
+            --primary-light: #a78bfa;
+            --secondary: #ff85a2;
+            --dark: #1f2937;
+            --light: #fdf2f8;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            color: #4a4a4a;
+            background-color: #f5f7fb;
+        }
+        
+        .sidebar {
+            min-width: 260px;
+            transition: all 0.3s ease;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.05);
+        }
+        
+        .main-content {
+            transition: all 0.3s ease;
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                position: fixed;
+                z-index: 50;
+                height: 100vh;
+            }
+            
+            .sidebar.active {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+            }
+            
+            .overlay {
+                display: none;
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background-color: rgba(0, 0, 0, 0.5);
+                z-index: 40;
+            }
+            
+            .overlay.active {
+                display: block;
+            }
+        }
+        
+        .nav-link {
+            position: relative;
+            transition: all 0.3s ease;
+            border-radius: 8px;
+        }
+        
+        .nav-link:hover, .nav-link.active {
+            background-color: rgba(126, 58, 242, 0.1);
+            color: var(--primary);
+        }
+        
+        .nav-link.active:after {
+            content: '';
+            position: absolute;
+            width: 4px;
+            height: 100%;
+            right: 0;
+            top: 0;
+            background-color: var(--primary);
+            border-radius: 4px 0 0 4px;
+        }
+        
+        .card {
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .stats-card {
+            border-left: 4px solid var(--primary);
+        }
+        
+        .stats-card.sales {
+            border-left-color: #10b981;
+        }
+        
+        .stats-card.customers {
+            border-left-color: #3b82f6;
+        }
+        
+        .stats-card.products {
+            border-left-color: #f59e0b;
+        }
+        
+        .stats-card.revenue {
+            border-left-color: #8b5cf6;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            background-color: #6c2bd9;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 350px;
+        }
+        
+        .table-row {
+            transition: all 0.3s ease;
+        }
+        
+        .table-row:hover {
+            background-color: #f9fafb;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        
+        .modal.active {
+            display: flex;
+            opacity: 1;
+        }
+        
+        .modal-content {
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+            max-height: 90vh;
+            overflow-y: auto;
+            width: 100%;
+            max-width: 600px;
+        }
+        
+        .modal.active .modal-content {
+            transform: scale(1);
+        }
+        
+        .dashboard-section {
+            display: none;
+        }
+        
+        .dashboard-section.active {
+            display: block;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(126, 58, 242, 0.2);
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            color: #374151;
+        }
+        
+        .form-group {
+            margin-bottom: 16px;
+        }
+    </style>
+</head>
+<body class="flex min-h-screen gap-0 m-0">
+    <!-- Overlay for mobile sidebar -->
+    <div class="overlay" id="overlay"></div>
+
+    <!-- Sidebar -->
+    <div class="sidebar bg-white fixed md:sticky top-0 h-full min-w-[260px]">
+        <div class="p-5 border-b">
+            <div class="flex items-center">
+                <div class="w-10 h-10 bg-gradient-to-r from-pink-500 to-purple-500 rounded-full flex items-center justify-center text-white font-bold">G</div>
+                <div class="ml-3">
+                    <h2 class="font-bold text-gray-800">GOLDEN-AURA Cosmetics</h2>
+                    <p class="text-xs text-gray-500">Admin Dashboard</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="p-4">
+            <ul class="space-y-2">
+                <li>
+                    <a href="#" class="nav-link flex items-center p-3 text-gray-700 active" data-section="dashboard">
+                        <i class="fas fa-home mr-3"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" class="nav-link flex items-center p-3 text-gray-700" data-section="sales">
+                        <i class="fas fa-shopping-bag mr-3"></i>
+                        <span>Sales</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" class="nav-link flex items-center p-3 text-gray-700" data-section="products">
+                        <i class="fas fa-box mr-3"></i>
+                        <span>Products</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" class="nav-link flex items-center p-3 text-gray-700" data-section="customers">
+                        <i class="fas fa-users mr-3"></i>
+                        <span>Customers</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" class="nav-link flex items-center p-3 text-gray-700" data-section="reports">
+                        <i class="fas fa-chart-pie mr-3"></i>
+                        <span>Reports</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="#" class="nav-link flex items-center p-3 text-gray-700" data-section="settings">
+                        <i class="fas fa-cog mr-3"></i>
+                        <span>Settings</span>
+                    </a>
+                </li>
+            </ul>
+            
+            <div class="mt-8 p-3 bg-gray-50 rounded-lg">
+                <h3 class="text-sm font-semibold text-gray-700">Monthly Target</h3>
+                <div class="w-full bg-gray-200 rounded-full h-2 mt-2">
+                    <div class="bg-purple-600 h-2 rounded-full" style="width: 65%"></div>
+                </div>
+                <p class="text-xs text-gray-500 mt-2">KES 130,000 of KES 200,000</p>
+            </div>
+            
+            <div class="mt-4 p-3">
+                <a href="#" class="flex items-center text-gray-500 text-sm">
+                    <i class="fas fa-sign-out-alt mr-2"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content flex-1 p-5 md:p-8 overflow-auto md:ml-[260px]">
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-8">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800" id="pageTitle">Dashboard</h1>
+                <p class="text-gray-500">Welcome back, Sarah! Here's what's happening today.</p>
+            </div>
+            <div class="flex items-center">
+                <div class="relative mr-4 hidden md:block">
+                    <i class="fas fa-search absolute left-3 top-2.5 text-gray-400"></i>
+                    <input type="text" placeholder="Search..." class="pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-200">
+                </div>
+                <button class="md:hidden text-gray-700" id="menuToggle">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+                <div class="ml-4 relative">
+                    <button class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center">
+                        <i class="fas fa-user text-gray-600"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Dashboard Section -->
+        <div class="dashboard-section active" id="dashboard">
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="stats-card sales bg-white p-5 rounded-lg">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="text-gray-500 text-sm">Total Sales</p>
+                            <h3 class="text-2xl font-bold text-gray-800">248</h3>
+                            <p class="text-green-500 text-sm flex items-center mt-1">
+                                <i class="fas fa-arrow-up mr-1"></i> 12% increase
+                            </p>
+                        </div>
+                        <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-shopping-bag text-green-500"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="stats-card customers bg-white p-5 rounded-lg">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="text-gray-500 text-sm">Customers</p>
+                            <h3 class="text-2xl font-bold text-gray-800">1,248</h3>
+                            <p class="text-green-500 text-sm flex items-center mt-1">
+                                <i class="fas fa-arrow-up mr-1"></i> 8% increase
+                            </p>
+                        </div>
+                        <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-users text-blue-500"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="stats-card products bg-white p-5 rounded-lg">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="text-gray-500 text-sm">Products</p>
+                            <h3 class="text-2xl font-bold text-gray-800">86</h3>
+                            <p class="text-gray-500 text-sm flex items-center mt-1">
+                                <i class="fas fa-boxes mr-1"></i> 5 categories
+                            </p>
+                        </div>
+                        <div class="w-12 h-12 bg-yellow-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-box text-yellow-500"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="stats-card revenue bg-white p-5 rounded-lg">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <p class="text-gray-500 text-sm">Revenue</p>
+                            <h3 class="text-2xl font-bold text-gray-800">KES 458,200</h3>
+                            <p class="text-green-500 text-sm flex items-center mt-1">
+                                <i class="fas fa-arrow-up mr-1"></i> 15% increase
+                            </p>
+                        </div>
+                        <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-money-bill-wave text-purple-500"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Charts and Recent Sales -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                <!-- Sales Chart -->
+                <div class="lg:col-span-2 bg-white p-6 rounded-lg">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-lg font-semibold text-gray-800">Sales Overview</h3>
+                        <select class="border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-200">
+                            <option>Last 7 Days</option>
+                            <option>Last 30 Days</option>
+                            <option>Last 90 Days</option>
+                        </select>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="salesChart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Recent Sales -->
+                <div class="bg-white p-6 rounded-lg">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-lg font-semibold text-gray-800">Recent Sales</h3>
+                        <a href="#" class="text-sm text-purple-600 hover:underline">View All</a>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-shopping-bag text-purple-500"></i>
+                                </div>
+                                <div class="ml-3">
+                                    <p class="text-sm font-medium text-gray-800">Perfume Sale</p>
+                                    <p class="text-xs text-gray-500">Today, 10:24 AM</p>
+                                </div>
+                            </div>
+                            <span class="text-green-500 font-semibold">KES 4,500</span>
+                        </div>
+                        
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-spa text-blue-500"></i>
+                                </div>
+                                <div class="ml-3">
+                                    <p class="text-sm font-medium text-gray-800">Skincare Kit</p>
+                                    <p class="text-xs text-gray-500">Today, 09:42 AM</p>
+                                </div>
+                            </div>
+                            <span class="text-green-500 font-semibold">KES 8,900</span>
+                        </div>
+                        
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 bg-yellow-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-bag-shopping text-yellow-500"></i>
+                                </div>
+                                <div class="ml-3">
+                                    <p class="text-sm font-medium text-gray-800">Designer Handbag</p>
+                                    <p class="text-xs text-gray-500">Yesterday, 3:12 PM</p>
+                                </div>
+                            </div>
+                            <span class="text-green-500 font-semibold">KES 7,500</span>
+                        </div>
+                        
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 bg-pink-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-cut text-pink-500"></i>
+                                </div>
+                                <div class="ml-3">
+                                    <p class="text-sm font-medium text-gray-800">Braiding Service</p>
+                                    <p class="text-xs text-gray-500">Yesterday, 2:36 PM</p>
+                                </div>
+                            </div>
+                            <span class="text-green-500 font-semibold">KES 3,500</span>
+                        </div>
+                        
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-hand-sparkles text-green-500"></i>
+                                </div>
+                                <div class="ml-3">
+                                    <p class="text-sm font-medium text-gray-800">Nail Care Set</p>
+                                    <p class="text-xs text-gray-500">Yesterday, 11:24 AM</p>
+                                </div>
+                            </div>
+                            <span class="text-green-500 font-semibold">KES 3,200</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Products and Recent Activities -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Top Products -->
+                <div class="lg:col-span-2 bg-white p-6 rounded-lg">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-lg font-semibold text-gray-800">Top Selling Products</h3>
+                        <a href="#" class="text-sm text-purple-600 hover:underline">View All</a>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="text-left text-gray-500 text-sm border-b">
+                                    <th class="pb-3">Product</th>
+                                    <th class="pb-3">Category</th>
+                                    <th class="pb-3">Price</th>
+                                    <th class="pb-3">Sales</th>
+                                    <th class="pb-3">Status</th>
+                                    <th class="pb-3">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="table-row text-sm">
+                                    <td class="py-4">
+                                        <div class="flex items-center">
+                                            <div class="w-10 h-10 bg-pink-100 rounded flex items-center justify-center">
+                                                <i class="fas fa-wind text-pink-500"></i>
+                                            </div>
+                                            <div class="ml-3">
+                                                <p class="font-medium text-gray-800">Luxury Perfume</p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="py-4">Perfumes</td>
+                                    <td class="py-4">KES 4,500</td>
+                                    <td class="py-4">48</td>
+                                    <td class="py-4">
+                                        <span class="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">In Stock</span>
+                                    </td>
+                                    <td class="py-4">
+                                        <button class="text-purple-600 hover:text-purple-800 mr-2">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="text-red-600 hover:text-red-800">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                
+                                <tr class="table-row text-sm">
+                                    <td class="py-4">
+                                        <div class="flex items-center">
+                                            <div class="w-10 h-10 bg-blue-100 rounded flex items-center justify-center">
+                                                <i class="fas fa-spa text-blue-500"></i>
+                                            </div>
+                                            <div class="ml-3">
+                                                <p class="font-medium text-gray-800">Skincare Kit</p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="py-4">Skincare</td>
+                                    <td class="py-4">KES 8,900</td>
+                                    <td class="py-4">36</td>
+                                    <td class="py-4">
+                                        <span class="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">In Stock</span>
+                                    </td>
+                                    <td class="py-4">
+                                        <button class="text-purple-600 hover:text-purple-800 mr-2">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="text-red-600 hover:text-red-800">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                
+                                <tr class="table-row text-sm">
+                                    <td class="py-4">
+                                        <div class="flex items-center">
+                                            <div class="w-10 h-10 bg-yellow-100 rounded flex items-center justify-center">
+                                                <i class="fas fa-bag-shopping text-yellow-500"></i>
+                                            </div>
+                                            <div class="ml-3">
+                                                <p class="font-medium text-gray-800">Designer Handbag</p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="py-4">Handbags</td>
+                                    <td class="py-4">KES 7,500</td>
+                                    <td class="py-4">29</td>
+                                    <td class="py-4">
+                                        <span class="px-2 py-1 bg-red-100 text-red-800 text-xs rounded-full">Low Stock</span>
+                                    </td>
+                                    <td class="py-4">
+                                        <button class="text-purple-600 hover:text-purple-800 mr-2">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="text-red-600 hover:text-red-800">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                
+                                <tr class="table-row text-sm">
+                                    <td class="py-4">
+                                        <div class="flex items-center">
+                                            <div class="w-10 h-10 bg-green-100 rounded flex items-center justify-center">
+                                                <i class="fas fa-hand-sparkles text-green-500"></i>
+                                            </div>
+                                            <div class="ml-3">
+                                                <p class="font-medium text-gray-800">Nail Care Set</p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="py-4">Nail Care</td>
+                                    <td class="py-4">KES 3,200</td>
+                                    <td class="py-4">27</td>
+                                    <td class="py-4">
+                                        <span class="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">In Stock</span>
+                                    </td>
+                                    <td class="py-4">
+                                        <button class="text-purple-600 hover:text-purple-800 mr-2">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="text-red-600 hover:text-red-800">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <!-- Recent Activities -->
+                <div class="bg-white p-6 rounded-lg">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-lg font-semibold text-gray-800">Recent Activities</h3>
+                        <a href="#" class="text-sm text-purple-600 hover:underline">View All</a>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <div class="flex">
+                            <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-plus text-purple-500"></i>
+                            </div>
+                            <div class="ml-3">
+                                <p class="text-sm font-medium text-gray-800">New product added</p>
+                                <p class="text-xs text-gray-500">Luxury Perfume was added to products</p>
+                                <p class="text-xs text-gray-400">2 hours ago</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex">
+                            <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-shopping-cart text-blue-500"></i>
+                            </div>
+                            <div class="ml-3">
+                                <p class="text-sm font-medium text-gray-800">New sale recorded</p>
+                                <p class="text-xs text-gray-500">Skincare Kit was sold to Jane Doe</p>
+                                <p class="text-xs text-gray-400">4 hours ago</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex">
+                            <div class="w-10 h-10 bg-yellow-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-exclamation-triangle text-yellow-500"></i>
+                            </div>
+                            <div class="ml-3">
+                                <p class="text-sm font-medium text-gray-800">Low stock alert</p>
+                                <p class="text-xs text-gray-500">Designer Handbag is running low</p>
+                                <p class="text-xs text-gray-400">Yesterday</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex">
+                            <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-check-circle text-green-500"></i>
+                            </div>
+                            <div class="ml-3">
+                                <p class="text-sm font-medium text-gray-800">Order completed</p>
+                                <p class="text-xs text-gray-500">Order #3245 has been delivered</p>
+                                <p class="text-xs text-gray-400">Yesterday</p>
+                            </div>
+                        </div>
+                        
+                        <div class="flex">
+                            <div class="w-10 h-10 bg-pink-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                <i class="fas fa-user-plus text-pink-500"></i>
+                            </div>
+                            <div class="ml-3">
+                                <p class="text-sm font-medium text-gray-800">New customer</p>
+                                <p class="text-xs text-gray-500">Sarah Johnson registered</p>
+                                <p class="text-xs text-gray-400">2 days ago</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sales Section -->
+        <div class="dashboard-section" id="sales">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-gray-800">Sales Management</h2>
+                <button class="btn-primary text-white px-4 py-2 rounded-lg flex items-center" id="addSaleBtn">
+                    <i class="fas fa-plus mr-2"></i> Add New Sale
+                </button>
+            </div>
+            
+            <div class="bg-white rounded-lg shadow overflow-hidden">
+                <div class="p-6">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between mb-6">
+                        <div class="flex items-center">
+                            <div class="relative">
+                                <i class="fas fa-search absolute left-3 top-2.5 text-gray-400"></i>
+                                <input type="text" placeholder="Search sales..." class="pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-200">
+                            </div>
+                        </div>
+                        <div class="mt-4 md:mt-0">
+                            <select class="border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-200">
+                                <option>All Status</option>
+                                <option>Completed</option>
+                                <option>Pending</option>
+                                <option>Canceled</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="text-left text-gray-500 text-sm border-b">
+                                    <th class="pb-3">Sale ID</th>
+                                    <th class="pb-3">Customer</th>
+                                    <th class="pb-3">Product</th>
+                                    <th class="pb-3">Amount</th>
+                                    <th class="pb-3">Date</th>
+                                    <th class="pb-3">Status</th>
+                                    <th class="pb-3">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="table-row text-sm">
+                                    <td class="py-4">#3245</td>
+                                    <td class="py-4">Jane Doe</td>
+                                    <td class="py-4">Skincare Kit</td>
+                                    <td class="py-4">KES 8,900</td>
+                                    <td class="py-4">Oct 15, 2023</td>
+                                    <td class="py-4">
+                                        <span class="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">Completed</span>
+                                    </td>
+                                    <td class="py-4">
+                                        <button class="text-purple-600 hover:text-purple-800 mr-2">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="text-red-600 hover:text-red-800">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                
+                                <tr class="table-row text-sm">
+                                    <td class="py-4">#3244</td>
+                                    <td class="py-4">John Smith</td>
+                                    <td class="py-4">Luxury Perfume</td>
+                                    <td class="py-4">KES 4,500</td>
+                                    <td class="py-4">Oct 15, 2023</td>
+                                    <td class="py-4">
+                                        <span class="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">Completed</span>
+                                    </td>
+                                    <td class="py-4">
+                                        <button class="text-purple-600 hover:text-purple-800 mr-2">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="text-red-600 hover:text-red-800">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                
+                                <tr class="table-row text-sm">
+                                    <td class="py-4">#3243</td>
+                                    <td class="py-4">Sarah Johnson</td>
+                                    <td class="py-4">Designer Handbag</td>
+                                    <td class="py-4">KES 7,500</td>
+                                    <td class="py-4">Oct 14, 2023</td>
+                                    <td class="py-4">
+                                        <span class="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs rounded-full">Pending</span>
+                                    </td>
+                                    <td class="py-4">
+                                        <button class="text-purple-600 hover:text-purple-800 mr-2">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="text-red-600 hover:text-red-800">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                
+                                <tr class="table-row text-sm">
+                                    <td class="py-4">#3242</td>
+                                    <td class="py-4">Michael Brown</td>
+                                    <td class="py-4">Nail Care Set</td>
+                                    <td class="py-4">KES 3,200</td>
+                                    <td class="py-4">Oct 14, 2023</td>
+                                    <td class="py-4">
+                                        <span class="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">Completed</span>
+                                    </td>
+                                    <td class="py-4">
+                                        <button class="text-purple-600 hover:text-purple-800 mr-2">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="text-red-600 hover:text-red-800">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                
+                                <tr class="table-row text-sm">
+                                    <td class="py-4">#3241</td>
+                                    <td class="py-4">Emily Wilson</td>
+                                    <td class="py-4">Braiding Service</td>
+                                    <td class="py-4">KES 3,500</td>
+                                    <td class="py-4">Oct 13, 2023</td>
+                                    <td class="py-4">
+                                        <span class="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">Completed</span>
+                                    </td>
+                                    <td class="py-4">
+                                        <button class="text-purple-600 hover:text-purple-800 mr-2">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="text-red-600 hover:text-red-800">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="flex items-center justify-between mt-6">
+                        <p class="text-sm text-gray-500">Showing 1 to 5 of 48 results</p>
+                        <div class="flex space-x-2">
+                            <button class="px-3 py-1 border rounded-lg text-sm">Previous</button>
+                            <button class="px-3 py-1 border rounded-lg bg-purple-600 text-white text-sm">1</button>
+                            <button class="px-3 py-1 border rounded-lg text-sm">2</button>
+                            <button class="px-3 py-1 border rounded-lg text-sm">3</button>
+                            <button class="px-3 py-1 border rounded-lg text-sm">Next</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Products Section -->
+        <div class="dashboard-section" id="products">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-gray-800">Product Management</h2>
+                <button class="btn-primary text-white px-4 py-2 rounded-lg flex items-center" id="addProductBtn">
+                    <i class="fas fa-plus mr-2"></i> Add New Product
+                </button>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="bg-white rounded-lg shadow overflow-hidden">
+                    <div class="h-40 bg-gradient-to-r from-pink-200 to-purple-200 flex items-center justify-center">
+                        <i class="fas fa-wind text-5xl text-pink-500"></i>
+                    </div>
+                    <div class="p-4">
+                        <h3 class="font-bold text-lg">Luxury Perfume</h3>
+                        <p class="text-gray-500 text-sm mt-1">Exquisite fragrances that last all day</p>
+                        <div class="flex items-center justify-between mt-4">
+                            <span class="text-purple-600 font-bold">KES 4,500</span>
+                            <span class="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">In Stock</span>
+                        </div>
+                        <div class="flex mt-4">
+                            <button class="text-purple-600 hover:text-purple-800 mr-3">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="text-red-600 hover:text-red-800">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow overflow-hidden">
+                    <div class="h-40 bg-gradient-to-r from-blue-200 to-purple-200 flex items-center justify-center">
+                        <i class="fas fa-spa text-5xl text-blue-500"></i>
+                    </div>
+                    <div class="p-4">
+                        <h3 class="font-bold text-lg">Skincare Kit</h3>
+                        <p class="text-gray-500 text-sm mt-1">Nourish your skin with our luxury products</p>
+                        <div class="flex items-center justify-between mt-4">
+                            <span class="text-purple-600 font-bold">KES 8,900</span>
+                            <span class="px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full">In Stock</span>
+                        </div>
+                        <div class="flex mt-4">
+                            <button class="text-purple-600 hover:text-purple-800 mr-3">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="text-red-600 hover:text-red-800">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-lg shadow overflow-hidden">
+                    <div class="h-40 bg-gradient-to-r from-yellow-200 to-pink-200 flex items-center justify-center">
+                        <i class="fas fa-bag-shopping text-5xl text-yellow-500"></i>
+                    </div>
+                    <div class="p-4">
+                        <h3 class="font-bold text-lg">Designer Handbag</h3>
+                        <p class="text-gray-500 text-sm mt-1">Elegant and stylish for any occasion</p>
+                        <div class="flex items-center justify-between mt-4">
+                            <span class="text-purple-600 font-bold">KES 7,500</span>
+                            <span class="px-2 py-1 bg-red-100 text-red-800 text-xs rounded-full">Low Stock</span>
+                        </div>
+                        <div class="flex mt-4">
+                            <button class="text-purple-600 hover:text-purple-800 mr-3">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="text-red-600 hover:text-red-800">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Other sections would be added here with similar structure -->
+        <div class="dashboard-section" id="customers">
+            <h2 class="text-xl font-bold text-gray-800 mb-6">Customers Management</h2>
+            <div class="bg-white rounded-lg shadow p-6">
+                <p class="text-gray-500">Customer management content will be displayed here.</p>
+            </div>
+        </div>
+        
+        <div class="dashboard-section" id="reports">
+            <h2 class="text-xl font-bold text-gray-800 mb-6">Reports & Analytics</h2>
+            <div class="bg-white rounded-lg shadow p-6">
+                <p class="text-gray-500">Reports and analytics content will be displayed here.</p>
+            </div>
+        </div>
+        
+        <div class="dashboard-section" id="settings">
+            <h2 class="text-xl font-bold text-gray-800 mb-6">Settings</h2>
+            <div class="bg-white rounded-lg shadow p-6">
+                <p class="text-gray-500">Settings content will be displayed here.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Sale Modal -->
+    <div class="modal" id="addSaleModal">
+        <div class="modal-content bg-white rounded-2xl w-11/12 md:w-1/2 lg:w-1/3 p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-xl">Add New Sale</h3>
+                <button class="close-modal text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-4">
+                <div class="form-group">
+                    <label class="form-label">Customer Name</label>
+                    <input type="text" class="form-input" placeholder="Enter customer name">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Product</label>
+                    <select class="form-input">
+                        <option>Select a product</option>
+                        <option>Luxury Perfume (KES 4,500)</option>
+                        <option>Skincare Kit (KES 8,900)</option>
+                        <option>Designer Handbag (KES 7,500)</option>
+                        <option>Nail Care Set (KES 3,200)</option>
+                        <option>Braiding Service (KES 3,500)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Quantity</label>
+                    <input type="number" min="1" value="1" class="form-input">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Total Amount (KES)</label>
+                    <input type="number" class="form-input" placeholder="Enter amount">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Payment Method</label>
+                    <select class="form-input">
+                        <option>MPesa</option>
+                        <option>Cash</option>
+                        <option>Bank Transfer</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Date</label>
+                    <input type="date" class="form-input">
+                </div>
+                
+                <button class="w-full bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition duration-300">
+                    Add Sale
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Product Modal -->
+    <div class="modal" id="addProductModal">
+        <div class="modal-content bg-white rounded-2xl w-11/12 md:w-1/2 lg:w-1/3 p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-xl">Add New Product</h3>
+                <button class="close-modal text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-4">
+                <div class="form-group">
+                    <label class="form-label">Product Name</label>
+                    <input type="text" class="form-input" placeholder="Enter product name">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Category</label>
+                    <select class="form-input">
+                        <option>Select a category</option>
+                        <option>Perfumes</option>
+                        <option>Skincare</option>
+                        <option>Handbags</option>
+                        <option>Nail Care</option>
+                        <option>Braiding</option>
+                        <option>Salon Services</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Price (KES)</label>
+                    <input type="number" class="form-input" placeholder="Enter price">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea class="form-input" placeholder="Enter product description" rows="3"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Initial Stock</label>
+                    <input type="number" class="form-input" placeholder="Enter initial stock quantity">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Product Image</label>
+                    <input type="file" class="form-input">
+                </div>
+                
+                <button class="w-full bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition duration-300">
+                    Add Product
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function() {
+            // Mobile sidebar toggle
+            $('#menuToggle').on('click', function() {
+                $('.sidebar').toggleClass('active');
+                $('#overlay').toggleClass('active');
+            });
+            
+            $('#overlay').on('click', function() {
+                $(this).removeClass('active');
+                $('.sidebar').removeClass('active');
+            });
+            
+            // Navigation between sections
+            $('.nav-link').on('click', function(e) {
+                e.preventDefault();
+                
+                // Update active nav link
+                $('.nav-link').removeClass('active');
+                $(this).addClass('active');
+                
+                // Show the corresponding section
+                const sectionId = $(this).data('section');
+                $('.dashboard-section').removeClass('active');
+                $(`#${sectionId}`).addClass('active');
+                
+                // Update page title
+                const pageTitle = $(this).find('span').text();
+                $('#pageTitle').text(pageTitle);
+                
+                // Close sidebar on mobile
+                if ($(window).width() < 768) {
+                    $('.sidebar').removeClass('active');
+                    $('#overlay').removeClass('active');
+                }
+            });
+            
+            // Modal handling
+            $('.close-modal').on('click', function() {
+                $('.modal').removeClass('active');
+            });
+            
+            $('#addSaleBtn').on('click', function() {
+                $('#addSaleModal').addClass('active');
+            });
+            
+            $('#addProductBtn').on('click', function() {
+                $('#addProductModal').addClass('active');
+            });
+            
+            // Close modal when clicking outside
+            $(document).on('click', function(e) {
+                if ($(e.target).hasClass('modal')) {
+                    $('.modal').removeClass('active');
+                }
+            });
+            
+            // Simulated sales chart
+            function initSalesChart() {
+                const ctx = document.getElementById('salesChart').getContext('2d');
+                
+                // Simulate chart drawing
+                const chart = {
+                    type: 'line',
+                    data: {
+                        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                        datasets: [{
+                            label: 'Sales (KES)',
+                            data: [45000, 52000, 48000, 58000, 67000, 73000, 81000],
+                            backgroundColor: 'rgba(126, 58, 242, 0.1)',
+                            borderColor: '#7e3af2',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: {
+                                    drawBorder: false
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    display: false
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        }
+                    }
+                };
+                
+                // Draw chart
+                const salesChart = new Chart(ctx, chart);
+            }
+            
+            // Initialize chart
+            initSalesChart();
+        });
+    </script>
+</body>
+</html>
